@@ -238,6 +238,10 @@
               </button>
             </div>
 
+            <button id="proRemoveBtn" type="button"
+              class="inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700 px-3.5 py-1.5 rounded-xl shadow-sm">
+              Try Pro Background Remover
+            </button>
             <button id="newImageBtn" type="button"
               class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-slate-900 bg-white border border-slate-300 hover:bg-slate-50 px-3.5 py-1.5 rounded-xl">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -442,6 +446,7 @@
 
     const tabRemoved = document.getElementById("tabRemoved");
     const tabOriginal = document.getElementById("tabOriginal");
+    const proRemoveBtn = document.getElementById("proRemoveBtn");
     const newImageBtn = document.getElementById("newImageBtn");
 
     const btnErase = document.getElementById("btnErase");
@@ -464,6 +469,7 @@
     // App State
     let originalImg = null;
     let rawCutoutImg = null;
+    let currentFile = null;
     let cutoutCanvas = document.createElement("canvas");
     let cutoutCtx = cutoutCanvas.getContext("2d");
     let originalCanvas = document.createElement("canvas");
@@ -499,9 +505,13 @@
     });
 
     newImageBtn.addEventListener("click", resetToUpload);
+    proRemoveBtn.addEventListener("click", () => {
+      if (currentFile) handleFile(currentFile, true);
+    });
     errorRetryBtn.addEventListener("click", resetToUpload);
 
     function resetToUpload() {
+      currentFile = null;
       fileInput.value = "";
       cameraInput.value = "";
       errorBox.classList.add("hidden");
@@ -520,48 +530,60 @@
       if (sub) loadingSub.textContent = sub;
     }
 
-    async function handleFile(file) {
+    async function runBackgroundRemoval(file, model, fallbackModel) {
+      const modelOptions = { ...REMOVAL_OPTIONS, model, progress: reportRemovalProgress };
+      try {
+        return await removeBackground(file, modelOptions);
+      } catch (gpuErr) {
+        console.warn("GPU background removal failed; retrying with CPU.", gpuErr);
+        try {
+          return await removeBackground(file, { ...modelOptions, device: "cpu" });
+        } catch (cpuErr) {
+          if (!fallbackModel) throw cpuErr;
+          console.warn(`CPU ${model} model failed; retrying with ${fallbackModel}.`, cpuErr);
+          return removeBackground(file, {
+            ...modelOptions,
+            model: fallbackModel,
+            device: "cpu"
+          });
+        }
+      }
+    }
+
+    async function handleFile(file, usePro = false) {
       if (!file || !file.type.startsWith("image/")) return;
+      currentFile = file;
 
       errorBox.classList.add("hidden");
       uploadSection.classList.add("hidden");
       editorSection.classList.add("hidden");
       loadingSection.classList.remove("hidden");
-      setProgress(5, "Preparing image...", "Getting your photo ready for AI processing.");
+      setProgress(
+        5,
+        usePro ? "Starting Pro background removal..." : "Preparing image...",
+        usePro ? "Using the larger AI model for a more detailed cutout; this may take longer." : "Getting your photo ready for AI processing."
+      );
 
       try {
-        // Load original image
         const origUrl = URL.createObjectURL(file);
-        originalImg = await loadImage(origUrl);
-
-        // Prefer WebGPU when available, then retry with the CPU backend.
-        let blob;
         try {
-          blob = await removeBackground(file, {
-            ...REMOVAL_OPTIONS,
-            progress: reportRemovalProgress
-          });
-        } catch (gpuErr) {
-          console.warn("GPU background removal failed; retrying with CPU.", gpuErr);
-          try {
-            blob = await removeBackground(file, {
-              ...REMOVAL_OPTIONS,
-              device: "cpu",
-              progress: reportRemovalProgress
-            });
-          } catch (cpuErr) {
-            console.warn("FP16 CPU model failed; retrying with quantized model.", cpuErr);
-            blob = await removeBackground(file, {
-              ...REMOVAL_OPTIONS,
-              model: "isnet_quint8",
-              device: "cpu",
-              progress: reportRemovalProgress
-            });
-          }
+          originalImg = await loadImage(origUrl);
+        } finally {
+          URL.revokeObjectURL(origUrl);
         }
 
+        const blob = await runBackgroundRemoval(
+          file,
+          usePro ? "isnet" : REMOVAL_OPTIONS.model,
+          usePro ? "isnet_fp16" : "isnet_quint8"
+        );
+
         const cutUrl = URL.createObjectURL(blob);
-        rawCutoutImg = await loadImage(cutUrl);
+        try {
+          rawCutoutImg = await loadImage(cutUrl);
+        } finally {
+          URL.revokeObjectURL(cutUrl);
+        }
 
         // Setup working canvases at full resolution
         const w = rawCutoutImg.naturalWidth;
