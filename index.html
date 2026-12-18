@@ -4,7 +4,7 @@
   <meta name="monetag" content="4bee2f2e19a85cd1118a3f51742793f0">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ClearCut AI - Sharp Background Remover</title>
+  <title>ClearCut AI | V Enterprises</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -123,7 +123,7 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-lg font-bold tracking-tight leading-none text-slate-900">ClearCut <span class="text-blue-600">AI</span></h1>
+          <h1 class="text-lg font-bold tracking-tight leading-none text-slate-900">ClearCut <span class="text-blue-600">AI</span> <span class="text-sm font-extrabold text-blue-600">V Enterprises</span></h1>
           <p class="text-[11px] text-slate-500 mt-0.5">Sharp Background Remover</p>
         </div>
       </div>
@@ -161,7 +161,7 @@
         Remove backgrounds<br class="hidden sm:inline" /> instantly with AI
       </h2>
       <p class="mt-3 text-slate-600 max-w-xl mx-auto text-sm sm:text-base">
-        Cut-to-cut clean background removal in seconds. Downloads automatically on a <strong>Pure White</strong> background — or pick any color you want.
+        Cut-to-cut background removal in seconds. Download a transparent PNG by default, or choose a color to add a background.
       </p>
 
       <!-- Drop Zone -->
@@ -283,7 +283,7 @@
 
           <div class="mt-3 flex items-center gap-2 text-xs text-slate-600">
             <span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 inline-flex items-center justify-center font-bold">✓</span>
-            <span>Active Background: <strong id="activeBgLabel">Pure White (#FFFFFF)</strong></span>
+            <span>Active Background: <strong id="activeBgLabel">Transparent PNG</strong></span>
           </div>
         </div>
 
@@ -294,12 +294,12 @@
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-base font-bold text-slate-900">Background Color</h3>
-              <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">Default: White</span>
+              <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">Default: Transparent PNG</span>
             </div>
 
             <div class="flex flex-wrap gap-3" id="swatchGroup">
-              <button type="button" class="swatch active" data-bg="#ffffff" data-label="Pure White (#FFFFFF)" style="background:#ffffff;" title="Pure White"></button>
-              <button type="button" class="swatch checkerboard" data-bg="transparent" data-label="Transparent PNG" title="Transparent PNG"></button>
+              <button type="button" class="swatch" data-bg="#ffffff" data-label="Pure White (#FFFFFF)" style="background:#ffffff;" title="Pure White"></button>
+              <button type="button" class="swatch checkerboard active" data-bg="transparent" data-label="Transparent PNG" title="Transparent PNG"></button>
               <button type="button" class="swatch dark-active" data-bg="#2563eb" data-label="Royal Blue (#2563EB)" style="background:#2563eb;" title="Blue"></button>
               <button type="button" class="swatch dark-active" data-bg="#ef4444" data-label="Red (#EF4444)" style="background:#ef4444;" title="Red"></button>
               <button type="button" class="swatch dark-active" data-bg="#10b981" data-label="Green (#10B981)" style="background:#10b981;" title="Green"></button>
@@ -316,11 +316,11 @@
 
             <div class="mt-4 flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
               <span class="font-medium text-slate-500">HEX</span>
-              <span id="hexReadout" class="font-bold text-slate-900">#FFFFFF</span>
+              <span id="hexReadout" class="font-bold text-slate-900">PNG</span>
             </div>
 
             <p class="mt-3 text-xs text-slate-500 leading-relaxed">
-              Blank background automatically downloads as <strong>Pure White</strong>. Select the checkerboard swatch for a transparent PNG.
+              Transparent PNG keeps the background empty. Choose a solid color above to add a background before downloading.
             </p>
           </div>
 
@@ -340,7 +340,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Download PNG
+            <span id="downloadBtnLabel">Download Transparent PNG</span>
           </button>
 
         </div>
@@ -475,6 +475,7 @@
     const activeBgLabel = document.getElementById("activeBgLabel");
     const hexReadout = document.getElementById("hexReadout");
     const downloadBtn = document.getElementById("downloadBtn");
+    const downloadBtnLabel = document.getElementById("downloadBtnLabel");
 
     // App State
     let originalImg = null;
@@ -486,7 +487,7 @@
     let originalCtx = originalCanvas.getContext("2d");
 
     let undoStack = [];
-    let currentBg = "#ffffff"; // Default Pure White
+    let currentBg = "transparent"; // Default transparent background
     let viewMode = "removed";  // "removed" | "original"
     let toolMode = "view";     // "view" | "erase" | "restore"
     let isDrawing = false;
@@ -606,8 +607,8 @@
 
         applyDecontaminationAndInit();
 
-        // Show Editor with Pure White Default
-        setBackground("#ffffff", "Pure White (#FFFFFF)");
+        // Show the cutout on transparency by default.
+        setBackground("transparent", "Transparent PNG");
         setViewMode("removed");
         loadingSection.classList.add("hidden");
         editorSection.classList.remove("hidden");
@@ -701,6 +702,7 @@
       currentBg = bg;
       activeBgLabel.textContent = label;
       hexReadout.textContent = bg === "transparent" ? "PNG" : bg.toUpperCase();
+      downloadBtnLabel.textContent = bg === "transparent" ? "Download Transparent PNG" : "Download with Background";
       document.querySelectorAll("#swatchGroup .swatch").forEach((s) => s.classList.remove("active"));
       const match = document.querySelector(`#swatchGroup .swatch[data-bg="${bg.toLowerCase()}"]`);
       if (match) match.classList.add("active");
