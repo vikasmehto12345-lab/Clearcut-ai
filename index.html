@@ -369,7 +369,7 @@
 
   <!-- Load Real Client-Side AI & App Logic -->
   <script type="module">
-    import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm";
+    import { preload, removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.8.0/+esm";
 
     // Initialize Monetag Banner Slots safely
     function injectMonetagBanner(containerId, zoneId) {
@@ -407,6 +407,34 @@
     const loadingSub = document.getElementById("loadingSub");
     const progressBar = document.getElementById("progressBar");
     const progressText = document.getElementById("progressText");
+
+
+    const REMOVAL_OPTIONS = {
+      model: "isnet_quint8",
+      device: "gpu",
+      output: { format: "image/png", quality: 1 }
+    };
+
+    function reportRemovalProgress(key, current, total) {
+      if (loadingSection.classList.contains("hidden") || total <= 0) return;
+      const pct = (current / total) * 100;
+      if (key.includes("fetch")) {
+        setProgress(pct * 0.7, "Downloading AI Model...", "Preparing the AI model for background removal.");
+      } else {
+        setProgress(70 + pct * 0.28, "Cutting out subject...", "Creating sharp, clean edges.");
+      }
+    }
+
+    const preloadModel = () => {
+      preload({ ...REMOVAL_OPTIONS, progress: reportRemovalProgress }).catch((err) => {
+        console.warn("AI model preloading failed; it will retry when you choose an image.", err);
+      });
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(preloadModel, { timeout: 2000 });
+    } else {
+      window.setTimeout(preloadModel, 1000);
+    }
 
     const canvas = document.getElementById("workCanvas");
     const ctx = canvas.getContext("2d");
@@ -506,38 +534,30 @@
         const origUrl = URL.createObjectURL(file);
         originalImg = await loadImage(origUrl);
 
-        // Run @imgly/background-removal v1.7.0 with higher-precision model & fallback
+        // Prefer WebGPU when available, then retry with the CPU backend.
         let blob;
         try {
           blob = await removeBackground(file, {
-            model: "isnet_quint8",
-            output: { format: "image/png", quality: 1, type: "foreground" },
-            progress: (key, current, total) => {
-              if (total > 0) {
-                const p = (current / total) * 100;
-                if (key.includes("fetch")) {
-                  setProgress(p * 0.7, "Downloading AI Model...", "First-time setup takes a few seconds.");
-                } else {
-                  setProgress(70 + p * 0.28, "Cutting out subject...", "Creating sharp, clean edges.");
-                }
-              }
-            }
+            ...REMOVAL_OPTIONS,
+            progress: reportRemovalProgress
           });
-        } catch (modelErr) {
-          blob = await removeBackground(file, {
-            model: "isnet_fp16",
-            output: { format: "image/png", quality: 1, type: "foreground" },
-            progress: (key, current, total) => {
-              if (total > 0) {
-                const p = (current / total) * 100;
-                if (key.includes("fetch")) {
-                  setProgress(p * 0.7, "Downloading AI Model...", "Retrying with standard model.");
-                } else {
-                  setProgress(70 + p * 0.28, "Cutting out subject...", "Creating sharp, clean edges.");
-                }
-              }
-            }
-          });
+        } catch (gpuErr) {
+          console.warn("GPU background removal failed; retrying with CPU.", gpuErr);
+          try {
+            blob = await removeBackground(file, {
+              ...REMOVAL_OPTIONS,
+              device: "cpu",
+              progress: reportRemovalProgress
+            });
+          } catch (cpuErr) {
+            console.warn("Quantized CPU model failed; retrying with FP16 model.", cpuErr);
+            blob = await removeBackground(file, {
+              ...REMOVAL_OPTIONS,
+              model: "isnet_fp16",
+              device: "cpu",
+              progress: reportRemovalProgress
+            });
+          }
         }
 
         const cutUrl = URL.createObjectURL(blob);
