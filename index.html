@@ -347,6 +347,60 @@
       </div>
     </section>
 
+
+
+    <section id="printTools" class="mt-10 space-y-6 border-t border-slate-200 pt-8">
+      <div class="text-center">
+        <h2 class="text-2xl font-extrabold text-slate-900">Photo &amp; ID Print Maker</h2>
+        <p class="mt-2 text-sm text-slate-600">Make print-ready PNG sheets. Your photos and ID files are processed in this browser and are not uploaded.</p>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 class="text-lg font-bold text-slate-900">Passport photo sheet</h3>
+          <p class="mt-1 text-sm text-slate-600">Auto-crops one portrait to 35 × 45 mm and lays out 4 or 6 copies on a 4 × 6-inch sheet.</p>
+          <label for="passportFile" class="mt-4 block text-sm font-semibold text-slate-700">Choose portrait photo</label>
+          <input id="passportFile" type="file" accept="image/*" class="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
+          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <label class="text-sm font-medium text-slate-700">Copies on 4 × 6
+              <select id="passportCount" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2">
+                <option value="4">4 photos (35 × 45 mm each)</option>
+                <option value="6">6 photos (35 × 45 mm each)</option>
+              </select>
+            </label>
+            <label class="text-sm font-medium text-slate-700">Vertical crop position: <span id="passportCropValue">40%</span>
+              <input id="passportCrop" type="range" min="0" max="100" value="40" class="mt-3 block w-full accent-blue-600" />
+            </label>
+          </div>
+          <button id="makePassportSheet" type="button" class="mt-4 w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:bg-blue-700">Create 4 × 6 PNG</button>
+          <p id="passportStatus" class="mt-2 text-sm text-slate-600" aria-live="polite">Choose a photo to create a sheet.</p>
+          <canvas id="passportPreview" class="mt-3 hidden h-auto w-full rounded-lg border border-slate-200" aria-label="Passport photo print sheet preview"></canvas>
+          <button id="downloadPassportSheet" type="button" class="mt-3 hidden w-full rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700">Download 4 × 6 PNG (300 DPI)</button>
+          <p class="mt-2 text-xs text-slate-500">Preview the crop before printing. For true 4 × 6-inch output, print at actual size (100%) and disable “fit to page”.</p>
+        </article>
+
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 class="text-lg font-bold text-slate-900">ID document print sheet</h3>
+          <p class="mt-1 text-sm text-slate-600">Add front and back images, or single-card PDFs. PDF first pages are rendered locally and blank margins trimmed.</p>
+          <label for="idFrontFile" class="mt-4 block text-sm font-semibold text-slate-700">Front side (image or PDF)</label>
+          <input id="idFrontFile" type="file" accept="image/*,application/pdf,.pdf" class="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
+          <label for="idBackFile" class="mt-4 block text-sm font-semibold text-slate-700">Back side (image or PDF)</label>
+          <input id="idBackFile" type="file" accept="image/*,application/pdf,.pdf" class="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
+          <label class="mt-4 block text-sm font-medium text-slate-700">Print sheet
+            <select id="idSheetSize" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2">
+              <option value="a4">A4 (2480 × 3508 px)</option>
+              <option value="4x6">4 × 6 inches (1200 × 1800 px)</option>
+            </select>
+          </label>
+          <button id="makeIdSheet" type="button" class="mt-4 w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:bg-blue-700">Create ID print sheet</button>
+          <p id="idStatus" class="mt-2 text-sm text-slate-600" aria-live="polite">Choose both sides to prepare a sheet.</p>
+          <canvas id="idPreview" class="mt-3 hidden h-auto w-full rounded-lg border border-slate-200" aria-label="ID document print sheet preview"></canvas>
+          <button id="downloadIdSheet" type="button" class="mt-3 hidden w-full rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700">Download print-ready PNG</button>
+          <p class="mt-2 text-xs text-slate-500">Cards are placed at standard ID-1 size (85.6 × 54 mm). Check the preview and print at actual size. For PDFs, use a single-card page per side; multi-page PDFs use page 1 only.</p>
+        </article>
+      </div>
+    </section>
+
   </main>
 
   <!-- Bottom Banner Ad Slot -->
@@ -873,6 +927,215 @@
       link.href = out.toDataURL("image/png", 1.0);
       link.click();
     });
+
+    const passportFileInput = document.getElementById("passportFile");
+    const passportCount = document.getElementById("passportCount");
+    const passportCrop = document.getElementById("passportCrop");
+    const passportCropValue = document.getElementById("passportCropValue");
+    const passportStatus = document.getElementById("passportStatus");
+    const passportPreview = document.getElementById("passportPreview");
+    const downloadPassportSheet = document.getElementById("downloadPassportSheet");
+    const idFrontInput = document.getElementById("idFrontFile");
+    const idBackInput = document.getElementById("idBackFile");
+    const idSheetSize = document.getElementById("idSheetSize");
+    const idStatus = document.getElementById("idStatus");
+    const idPreview = document.getElementById("idPreview");
+    const downloadIdSheet = document.getElementById("downloadIdSheet");
+    let passportSource = null;
+    let pdfLibraryPromise = null;
+
+    function loadPdfLibrary() {
+      if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+      if (!pdfLibraryPromise) {
+        pdfLibraryPromise = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+          script.onload = () => {
+            if (!window.pdfjsLib) return reject(new Error("PDF reader did not initialize."));
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            resolve(window.pdfjsLib);
+          };
+          script.onerror = () => reject(new Error("Could not load the PDF reader. Check your internet connection or use an image file."));
+          document.head.appendChild(script);
+        });
+      }
+      return pdfLibraryPromise;
+    }
+
+    function trimPdfMargins(source) {
+      const ctx = source.getContext("2d", { willReadFrequently: true });
+      const { width, height } = source;
+      const pixels = ctx.getImageData(0, 0, width, height).data;
+      const step = Math.max(1, Math.floor(Math.max(width, height) / 1800));
+      let left = width, top = height, right = -1, bottom = -1;
+      for (let y = 0; y < height; y += step) {
+        for (let x = 0; x < width; x += step) {
+          const i = (y * width + x) * 4;
+          if (pixels[i + 3] > 16 && (pixels[i] < 242 || pixels[i + 1] < 242 || pixels[i + 2] < 242)) {
+            left = Math.min(left, x); top = Math.min(top, y);
+            right = Math.max(right, x); bottom = Math.max(bottom, y);
+          }
+        }
+      }
+      if (right < left || bottom < top) return source;
+      const pad = Math.round(Math.max(width, height) * 0.008);
+      left = Math.max(0, left - pad); top = Math.max(0, top - pad);
+      right = Math.min(width - 1, right + pad); bottom = Math.min(height - 1, bottom + pad);
+      const trimmed = document.createElement("canvas");
+      trimmed.width = right - left + 1; trimmed.height = bottom - top + 1;
+      trimmed.getContext("2d").drawImage(source, left, top, trimmed.width, trimmed.height, 0, 0, trimmed.width, trimmed.height);
+      return trimmed;
+    }
+
+    async function readPrintFile(file) {
+      if (!file) throw new Error("Choose a file first.");
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      if (isPdf) {
+        const pdfjs = await loadPdfLibrary();
+        const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+        const page = await pdf.getPage(1);
+        const initial = page.getViewport({ scale: 1 });
+        const scale = Math.min(3, 2400 / initial.width);
+        const viewport = page.getViewport({ scale });
+        const source = document.createElement("canvas");
+        source.width = Math.ceil(viewport.width); source.height = Math.ceil(viewport.height);
+        await page.render({ canvasContext: source.getContext("2d"), viewport }).promise;
+        return trimPdfMargins(source);
+      }
+      if (!file.type.startsWith("image/")) throw new Error("Choose an image or PDF file.");
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 3000 / Math.max(bitmap.width, bitmap.height));
+      const source = document.createElement("canvas");
+      source.width = Math.max(1, Math.round(bitmap.width * scale));
+      source.height = Math.max(1, Math.round(bitmap.height * scale));
+      source.getContext("2d").drawImage(bitmap, 0, 0, source.width, source.height);
+      bitmap.close();
+      return source;
+    }
+
+    function drawCover(source, ctx, x, y, width, height, verticalPosition = 0.5) {
+      const targetRatio = width / height;
+      const sourceRatio = source.width / source.height;
+      let sx = 0, sy = 0, sw = source.width, sh = source.height;
+      if (sourceRatio > targetRatio) {
+        sw = source.height * targetRatio;
+        sx = (source.width - sw) / 2;
+      } else {
+        sh = source.width / targetRatio;
+        sy = (source.height - sh) * Math.max(0, Math.min(1, verticalPosition));
+      }
+      ctx.drawImage(source, sx, sy, sw, sh, x, y, width, height);
+    }
+
+    function downloadCanvasPng(canvas, filename) {
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          alert("Could not create the PNG. Try a smaller image or another browser.");
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = url;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, "image/png");
+    }
+
+    function renderPassportSheet() {
+      if (!passportSource) return;
+      const canvas = passportPreview;
+      const ctx = canvas.getContext("2d");
+      canvas.width = 1200; canvas.height = 1800;
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const count = Number(passportCount.value);
+      const columns = 2, rows = count / columns;
+      const photoWidth = Math.round(35 * 300 / 25.4);
+      const photoHeight = Math.round(45 * 300 / 25.4);
+      const gap = 12;
+      const startX = Math.round((canvas.width - columns * photoWidth - (columns - 1) * gap) / 2);
+      const startY = Math.round((canvas.height - rows * photoHeight - (rows - 1) * gap) / 2);
+      const verticalPosition = Number(passportCrop.value) / 100;
+      for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+          drawCover(passportSource, ctx, startX + column * (photoWidth + gap), startY + row * (photoHeight + gap), photoWidth, photoHeight, verticalPosition);
+        }
+      }
+      canvas.classList.remove("hidden");
+      downloadPassportSheet.classList.remove("hidden");
+      passportStatus.textContent = `${count} cropped photos ready: 35 × 45 mm each on a 1200 × 1800 px sheet.`;
+    }
+
+    passportFileInput.addEventListener("change", async () => {
+      const file = passportFileInput.files[0];
+      if (!file) return;
+      passportStatus.textContent = "Preparing portrait…";
+      try {
+        passportSource = await readPrintFile(file);
+        renderPassportSheet();
+      } catch (err) {
+        passportSource = null;
+        passportStatus.textContent = err.message || "Could not read that photo.";
+      }
+    });
+    passportCount.addEventListener("change", renderPassportSheet);
+    passportCrop.addEventListener("input", () => {
+      passportCropValue.textContent = `${passportCrop.value}%`;
+      renderPassportSheet();
+    });
+    document.getElementById("makePassportSheet").addEventListener("click", () => {
+      if (!passportSource) {
+        passportStatus.textContent = "Choose a portrait photo first.";
+        return;
+      }
+      renderPassportSheet();
+    });
+    downloadPassportSheet.addEventListener("click", () => downloadCanvasPng(passportPreview, "passport-photos-4x6-300dpi.png"));
+
+    document.getElementById("makeIdSheet").addEventListener("click", async () => {
+      const frontFile = idFrontInput.files[0], backFile = idBackInput.files[0];
+      if (!frontFile || !backFile) {
+        idStatus.textContent = "Choose both the front and back files first.";
+        return;
+      }
+      const button = document.getElementById("makeIdSheet");
+      button.disabled = true;
+      button.textContent = "Preparing print sheet…";
+      idStatus.textContent = "Processing files on this device…";
+      try {
+        const [front, back] = await Promise.all([readPrintFile(frontFile), readPrintFile(backFile)]);
+        const canvas = idPreview;
+        const isA4 = idSheetSize.value === "a4";
+        canvas.width = isA4 ? 2480 : 1200;
+        canvas.height = isA4 ? 3508 : 1800;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const cardWidth = Math.round(85.6 * 300 / 25.4);
+        const cardHeight = Math.round(54 * 300 / 25.4);
+        const gap = Math.round(8 * 300 / 25.4);
+        const x = Math.round((canvas.width - cardWidth) / 2);
+        const totalHeight = cardHeight * 2 + gap;
+        const startY = Math.round((canvas.height - totalHeight) / 2);
+        for (const [image, y, name] of [[front, startY, "FRONT"], [back, startY + cardHeight + gap, "BACK"]]) {
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, cardWidth, cardHeight);
+          drawCover(image, ctx, x + 2, y + 2, cardWidth - 4, cardHeight - 4, 0.5);
+          ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2; ctx.strokeRect(x, y, cardWidth, cardHeight);
+        }
+        canvas.classList.remove("hidden");
+        downloadIdSheet.classList.remove("hidden");
+        idStatus.textContent = `Front and back ready on ${isA4 ? "A4" : "4 × 6-inch"} PNG. Card size: 85.6 × 54 mm. Check the preview before printing.`;
+      } catch (err) {
+        idStatus.textContent = err.message || "Could not process those files.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Create ID print sheet";
+      }
+    });
+    downloadIdSheet.addEventListener("click", () => {
+      const suffix = idSheetSize.value === "a4" ? "a4" : "4x6";
+      downloadCanvasPng(idPreview, `id-front-back-${suffix}-300dpi.png`);
+    });
+
   </script>
   <script>(function(s){s.dataset.zone='12492727',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
 </body>
