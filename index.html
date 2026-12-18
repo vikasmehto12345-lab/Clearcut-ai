@@ -1027,19 +1027,58 @@
       ctx.drawImage(source, sx, sy, sw, sh, x, y, width, height);
     }
 
-    function downloadCanvasPng(canvas, filename) {
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          alert("Could not create the PNG. Try a smaller image or another browser.");
-          return;
+    function pngChunk(type, data) {
+      const typeBytes = new TextEncoder().encode(type);
+      const crcInput = new Uint8Array(typeBytes.length + data.length);
+      crcInput.set(typeBytes); crcInput.set(data, typeBytes.length);
+      let crc = 0xffffffff;
+      for (const byte of crcInput) {
+        crc ^= byte;
+        for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+      }
+      crc = (crc ^ 0xffffffff) >>> 0;
+      const chunk = new Uint8Array(12 + data.length);
+      const view = new DataView(chunk.buffer);
+      view.setUint32(0, data.length);
+      chunk.set(typeBytes, 4); chunk.set(data, 8);
+      view.setUint32(8 + data.length, crc);
+      return chunk;
+    }
+
+    async function downloadCanvasPng(canvas, filename) {
+      try {
+        const canvasBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!canvasBlob) throw new Error("Could not create the PNG. Try a smaller image or another browser.");
+        const bytes = new Uint8Array(await canvasBlob.arrayBuffer());
+        const signature = bytes.subarray(0, 8);
+        const chunks = [];
+        let position = 8;
+        let insertedDpi = false;
+        while (position + 12 <= bytes.length) {
+          const length = new DataView(bytes.buffer, bytes.byteOffset + position, 4).getUint32(0);
+          const type = new TextDecoder().decode(bytes.subarray(position + 4, position + 8));
+          if (type !== "pHYs") chunks.push(bytes.subarray(position, position + 12 + length));
+          if (type === "IHDR") {
+            const pixelsPerMeter = Math.round(300 / 0.0254);
+            const dpiData = new Uint8Array(9);
+            const dpiView = new DataView(dpiData.buffer);
+            dpiView.setUint32(0, pixelsPerMeter); dpiView.setUint32(4, pixelsPerMeter); dpiData[8] = 1;
+            chunks.push(pngChunk("pHYs", dpiData));
+            insertedDpi = true;
+          }
+          position += 12 + length;
+          if (type === "IEND") break;
         }
-        const url = URL.createObjectURL(blob);
+        if (!insertedDpi) throw new Error("Could not set print resolution in the PNG.");
+        const url = URL.createObjectURL(new Blob([signature, ...chunks], { type: "image/png" }));
         const link = document.createElement("a");
         link.download = filename;
         link.href = url;
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }, "image/png");
+      } catch (err) {
+        alert(err.message || "Could not download the PNG.");
+      }
     }
 
     function renderPassportSheet() {
