@@ -373,9 +373,9 @@
 
   <!-- Load Real Client-Side AI & App Logic -->
   <script type="module">
-    const aiLibraryPromise = import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.8.0/+esm").then((module) => {
-      if (typeof module.preload !== "function" || typeof module.removeBackground !== "function") {
-        throw new Error("The AI library did not expose its required functions.");
+    const aiLibraryPromise = import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm").then((module) => {
+      if (typeof module.removeBackground !== "function") {
+        throw new Error("The AI library did not expose its background-removal function.");
       }
       return module;
     });
@@ -421,7 +421,6 @@
 
     const REMOVAL_OPTIONS = {
       model: "isnet_fp16",
-      device: "gpu",
       output: { format: "image/png", quality: 1 }
     };
 
@@ -438,7 +437,9 @@
     const preloadModel = async () => {
       try {
         const { preload } = await aiLibraryPromise;
-        await preload({ ...REMOVAL_OPTIONS, progress: reportRemovalProgress });
+        if (typeof preload === "function") {
+          await preload({ ...REMOVAL_OPTIONS, progress: reportRemovalProgress });
+        }
       } catch (err) {
         console.warn("AI model preloading failed; it will retry when you choose an image.", err);
       }
@@ -543,19 +544,10 @@
       const modelOptions = { ...REMOVAL_OPTIONS, model, progress: reportRemovalProgress };
       try {
         return await removeBackground(file, modelOptions);
-      } catch (gpuErr) {
-        console.warn("GPU background removal failed; retrying with CPU.", gpuErr);
-        try {
-          return await removeBackground(file, { ...modelOptions, device: "cpu" });
-        } catch (cpuErr) {
-          if (!fallbackModel) throw cpuErr;
-          console.warn(`CPU ${model} model failed; retrying with ${fallbackModel}.`, cpuErr);
-          return removeBackground(file, {
-            ...modelOptions,
-            model: fallbackModel,
-            device: "cpu"
-          });
-        }
+      } catch (modelErr) {
+        if (!fallbackModel) throw modelErr;
+        console.warn(`${model} model failed; retrying with ${fallbackModel}.`, modelErr);
+        return removeBackground(file, { ...modelOptions, model: fallbackModel });
       }
     }
 
