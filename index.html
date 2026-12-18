@@ -173,7 +173,7 @@
           </svg>
         </div>
 
-        <button id="uploadBtn" type="button"
+        <button id="uploadBtn" type="button" onclick="event.stopPropagation(); document.getElementById('fileInput').click()"
           class="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold px-7 py-3.5 rounded-xl shadow-md transition">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -373,7 +373,13 @@
 
   <!-- Load Real Client-Side AI & App Logic -->
   <script type="module">
-    import { preload, removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.8.0/+esm";
+    const aiLibraryPromise = import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.8.0/+esm").then((module) => {
+      if (typeof module.preload !== "function" || typeof module.removeBackground !== "function") {
+        throw new Error("The AI library did not expose its required functions.");
+      }
+      return module;
+    });
+    aiLibraryPromise.catch((err) => console.error("The AI library could not be loaded.", err));
 
     // Initialize Monetag Banner Slots safely
     function injectMonetagBanner(containerId, zoneId) {
@@ -429,10 +435,13 @@
       }
     }
 
-    const preloadModel = () => {
-      preload({ ...REMOVAL_OPTIONS, progress: reportRemovalProgress }).catch((err) => {
+    const preloadModel = async () => {
+      try {
+        const { preload } = await aiLibraryPromise;
+        await preload({ ...REMOVAL_OPTIONS, progress: reportRemovalProgress });
+      } catch (err) {
         console.warn("AI model preloading failed; it will retry when you choose an image.", err);
-      });
+      }
     };
     if (typeof window.requestIdleCallback === "function") {
       window.requestIdleCallback(preloadModel, { timeout: 2000 });
@@ -483,7 +492,6 @@
     let lastPt = null;
 
     // Upload Triggers
-    uploadBtn.addEventListener("click", (e) => { e.stopPropagation(); fileInput.click(); });
     dropZone.addEventListener("click", () => fileInput.click());
     cameraBtn.addEventListener("click", (e) => { e.stopPropagation(); cameraInput.click(); });
     fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
@@ -531,6 +539,7 @@
     }
 
     async function runBackgroundRemoval(file, model, fallbackModel) {
+      const { removeBackground } = await aiLibraryPromise;
       const modelOptions = { ...REMOVAL_OPTIONS, model, progress: reportRemovalProgress };
       try {
         return await removeBackground(file, modelOptions);
@@ -565,6 +574,7 @@
       );
 
       try {
+        await aiLibraryPromise;
         const origUrl = URL.createObjectURL(file);
         try {
           originalImg = await loadImage(origUrl);
@@ -615,8 +625,8 @@
         uploadSection.classList.remove("hidden");
         errorBox.classList.remove("hidden");
         errorText.textContent =
-          "The browser or embedded viewer blocked the AI model download (WASM/ONNX). " +
-          "To get full sharp Photoroom-style cutouts, host this HTML file on a free HTTPS site like Netlify Drop or GitHub Pages and open it in Chrome.";
+          "The AI engine could not start. Check your internet connection and try again. " +
+          (err && err.message ? `Details: ${err.message}` : "");
       }
     }
 
