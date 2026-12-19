@@ -95,23 +95,11 @@
     }
   </style>
 
-  <!-- Monetag Vignette Banner (Zone 12492743) -->
-  <script>(function(s){s.dataset.zone='12492743',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
   <meta name="description" content="ClearCut AI - Free instant background remover with hair-sharp edges, default pure white background, all colors, and touch-up brush." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://vikasmehto12345-lab.github.io/clearcut-ai/" />
 </head>
 <body>
-
-  <!-- Monetag Configuration: Paste your live Zone IDs and SmartLink URL below -->
-  <script>
-    const MONETAG_CONFIG = {
-      TOP_BANNER_ZONE_ID: "",    // Optional: static top banner Zone ID (alag se ho to daalein)
-      BOTTOM_BANNER_ZONE_ID: "", // Optional: static bottom banner Zone ID (alag se ho to daalein)
-      VIGNETTE_ZONE_ID: "12492743",
-      SMARTLINK_URL: "https://uplcm.com/4/12493578"
-    };
-  </script>
 
   <!-- Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
@@ -132,25 +120,6 @@
       </span>
     </div>
   </header>
-
-  <!-- Top Banner Ad Slot -->
-  <div class="max-w-5xl w-full mx-auto px-4 pt-3">
-    <div id="topAdContainer" class="ad-slot w-full py-2 px-3">
-      <div>
-        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Advertisement</div>
-        <script>
-          atOptions = {
-            'key' : '76570d85e821f1856b06f03cf79c73e4',
-            'format' : 'iframe',
-            'height' : 90,
-            'width' : 728,
-            'params' : {}
-          };
-        </script>
-        <script data-cfasync="false" src="https://bauval.org/22/76570d85e821f1856b06f03cf79c73e4"></script>
-      </div>
-    </div>
-  </div>
 
   <!-- Main Content -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
@@ -421,25 +390,6 @@
 
   </main>
 
-  <!-- Bottom Banner Ad Slot -->
-  <div class="max-w-5xl w-full mx-auto px-4 pb-4">
-    <div id="bottomAdContainer" class="ad-slot w-full py-2 px-3">
-      <div>
-        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Advertisement</div>
-        <script>
-          atOptions = {
-            'key' : '76570d85e821f1856b06f03cf79c73e4',
-            'format' : 'iframe',
-            'height' : 90,
-            'width' : 728,
-            'params' : {}
-          };
-        </script>
-        <script data-cfasync="false" src="https://bauval.org/22/76570d85e821f1856b06f03cf79c73e4"></script>
-      </div>
-    </div>
-  </div>
-
   <!-- Brush Cursor Indicator -->
   <div id="brushCursor" class="brush-cursor"></div>
 
@@ -452,24 +402,6 @@
       return module;
     });
     aiLibraryPromise.catch((err) => console.error("The AI library could not be loaded.", err));
-
-    // Initialize Monetag Banner Slots safely
-    function injectMonetagBanner(containerId, zoneId) {
-      if (!zoneId || !zoneId.trim()) return;
-      const el = document.getElementById(containerId);
-      if (!el) return;
-      el.innerHTML = "";
-      el.style.border = "none";
-      el.style.background = "transparent";
-      const s = document.createElement("script");
-      s.dataset.zone = zoneId.trim();
-      s.src = "https://al5sm.com/tag.min.js";
-      s.async = true;
-      el.appendChild(s);
-    }
-
-    injectMonetagBanner("topAdContainer", MONETAG_CONFIG.TOP_BANNER_ZONE_ID);
-    injectMonetagBanner("bottomAdContainer", MONETAG_CONFIG.BOTTOM_BANNER_ZONE_ID);
 
     // DOM Elements
     const uploadSection = document.getElementById("uploadSection");
@@ -923,12 +855,8 @@
     canvas.addEventListener("touchmove", moveDraw, { passive: false });
     window.addEventListener("touchend", endDraw);
 
-    // Download PNG (Pure White by default, triggers Monetag SmartLink if set)
+    // Download PNG with no ad redirect.
     downloadBtn.addEventListener("click", () => {
-      if (MONETAG_CONFIG.SMARTLINK_URL && MONETAG_CONFIG.SMARTLINK_URL.trim()) {
-        window.open(MONETAG_CONFIG.SMARTLINK_URL.trim(), "_blank", "noopener,noreferrer");
-      }
-
       const out = document.createElement("canvas");
       out.width = cutoutCanvas.width;
       out.height = cutoutCanvas.height;
@@ -1380,6 +1308,6 @@
     });
 
   </script>
-  <script>(function(s){s.dataset.zone='12492727',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
+  <script src="https://quge5.com/88/tag.min.js" data-zone="325702" async data-cfasync="false"></script>
 </body>
 </html>
