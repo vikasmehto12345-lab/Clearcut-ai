@@ -1256,6 +1256,10 @@
       if (corners.length) {
         const background = [0, 1, 2].map(channel => corners.reduce((sum, color) => sum + color[channel], 0) / corners.length);
         const cornerSpread = Math.max(...corners.map(color => Math.hypot(color[0] - background[0], color[1] - background[1], color[2] - background[2])));
+        const backgroundLuminance = 0.2126 * background[0] + 0.7152 * background[1] + 0.0722 * background[2];
+        if (cornerSpread < 72 && backgroundLuminance > 235) {
+          return { x: 0, y: 0, width, height, cropped: false };
+        }
         if (cornerSpread < 72) {
           bounds = scanDocumentBounds(pixels, width, height, (r, g, b) => Math.hypot(r - background[0], g - background[1], b - background[2]) > 48);
           if (bounds) {
