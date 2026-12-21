@@ -405,13 +405,17 @@
         </div>
         <label for="documentFile" class="mt-6 block text-sm font-semibold text-slate-700">Choose an image or PDF document</label>
         <input id="documentFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" class="mt-2 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700" />
+        <label class="mt-4 flex items-center gap-2 text-sm text-slate-700">
+          <input id="documentAutoCrop" type="checkbox" checked class="h-4 w-4 accent-blue-600" />
+          Auto-crop blank margins around the document
+        </label>
         <label for="documentStrength" class="mt-5 block text-sm font-medium text-slate-700">Enhancement strength: <span id="documentStrengthValue">65%</span></label>
         <input id="documentStrength" type="range" min="0" max="100" value="65" class="mt-2 block w-full accent-blue-600" />
         <button id="enhanceDocumentBtn" type="button" class="mt-5 w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white hover:bg-blue-700">Clear document for print</button>
         <p id="documentStatus" class="mt-3 text-sm text-slate-600" aria-live="polite">PDFs keep all pages; JPEG, PNG, and WebP images keep their original format.</p>
         <canvas id="documentPreview" class="mt-4 hidden h-auto max-h-[70vh] w-full rounded-lg border border-slate-200 object-contain" aria-label="Enhanced document preview"></canvas>
         <button id="downloadDocumentBtn" type="button" class="mt-4 hidden w-full rounded-xl bg-emerald-600 px-4 py-3 font-bold text-white hover:bg-emerald-700">Download ready-to-print file</button>
-        <p class="mt-4 text-xs leading-relaxed text-slate-500">Files are processed in this browser and are not uploaded. The auto-balance improves brightness, contrast, and color; preview before printing. PDF output is image-based.</p>
+        <p class="mt-4 text-xs leading-relaxed text-slate-500">Files stay on your device—nothing is uploaded, so there is no server copy to delete. Auto-crop trims blank margins (it does not correct perspective). Brightness and contrast are balanced automatically. Review the preview before printing; PDF output is image-based.</p>
       </div>
     </section>
 
@@ -1175,6 +1179,7 @@
 
     const documentFileInput = document.getElementById("documentFile");
     const documentStrength = document.getElementById("documentStrength");
+    const documentAutoCrop = document.getElementById("documentAutoCrop");
     const documentStrengthValue = document.getElementById("documentStrengthValue");
     const documentStatus = document.getElementById("documentStatus");
     const documentPreview = document.getElementById("documentPreview");
@@ -1214,6 +1219,72 @@
 
     function documentClamp(value, min, max) {
       return Math.max(min, Math.min(max, value));
+    }
+
+    function scanDocumentBounds(pixels, width, height, isDocumentPixel) {
+      let left = width, top = height, right = -1, bottom = -1;
+      const step = Math.max(1, Math.floor(Math.max(width, height) / 1800));
+      for (let y = 0; y < height; y += step) {
+        for (let x = 0; x < width; x += step) {
+          const i = (y * width + x) * 4;
+          if (pixels[i + 3] > 16 && isDocumentPixel(pixels[i], pixels[i + 1], pixels[i + 2])) {
+            left = Math.min(left, x); top = Math.min(top, y);
+            right = Math.max(right, x); bottom = Math.max(bottom, y);
+          }
+        }
+      }
+      return right < left || bottom < top ? null : { left, top, right, bottom };
+    }
+
+    function findDocumentBounds(imageData, width, height) {
+      const pixels = imageData.data;
+      const cornerSize = Math.max(1, Math.floor(Math.min(width, height) * 0.02));
+      const corners = [];
+      for (const [originX, originY] of [[0, 0], [width - cornerSize, 0], [0, height - cornerSize], [width - cornerSize, height - cornerSize]]) {
+        let r = 0, g = 0, b = 0, count = 0;
+        for (let y = originY; y < originY + cornerSize; y++) {
+          for (let x = originX; x < originX + cornerSize; x++) {
+            const i = (y * width + x) * 4;
+            if (pixels[i + 3] < 16) continue;
+            r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2]; count++;
+          }
+        }
+        if (count) corners.push([r / count, g / count, b / count]);
+      }
+
+      let bounds = null;
+      if (corners.length) {
+        const background = [0, 1, 2].map(channel => corners.reduce((sum, color) => sum + color[channel], 0) / corners.length);
+        const cornerSpread = Math.max(...corners.map(color => Math.hypot(color[0] - background[0], color[1] - background[1], color[2] - background[2])));
+        if (cornerSpread < 72) {
+          bounds = scanDocumentBounds(pixels, width, height, (r, g, b) => Math.hypot(r - background[0], g - background[1], b - background[2]) > 48);
+          if (bounds) {
+            const areaRatio = ((bounds.right - bounds.left + 1) * (bounds.bottom - bounds.top + 1)) / (width * height);
+            if (areaRatio < 0.12 || areaRatio > 0.985) bounds = null;
+          }
+        }
+      }
+      if (!bounds) bounds = scanDocumentBounds(pixels, width, height, (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b < 242);
+      if (!bounds) return { x: 0, y: 0, width, height, cropped: false };
+      const padding = Math.max(4, Math.round(Math.max(width, height) * 0.035));
+      const left = Math.max(0, bounds.left - padding);
+      const top = Math.max(0, bounds.top - padding);
+      const right = Math.min(width, bounds.right + padding + 1);
+      const bottom = Math.min(height, bounds.bottom + padding + 1);
+      const croppedWidth = right - left, croppedHeight = bottom - top;
+      const cropped = croppedWidth < width * 0.985 || croppedHeight < height * 0.985;
+      return cropped ? { x: left, y: top, width: croppedWidth, height: croppedHeight, cropped: true } : { x: 0, y: 0, width, height, cropped: false };
+    }
+
+    function cropDocumentMargins(source, enabled) {
+      if (!enabled) return { canvas: source, cropped: false };
+      const context = source.getContext("2d", { willReadFrequently: true });
+      const bounds = findDocumentBounds(context.getImageData(0, 0, source.width, source.height), source.width, source.height);
+      if (!bounds.cropped) return { canvas: source, cropped: false };
+      const canvas = document.createElement("canvas");
+      canvas.width = bounds.width; canvas.height = bounds.height;
+      canvas.getContext("2d").drawImage(source, bounds.x, bounds.y, bounds.width, bounds.height, 0, 0, bounds.width, bounds.height);
+      return { canvas, cropped: true };
     }
 
     function autoBalanceDocument(source, strengthPercent) {
@@ -1308,16 +1379,19 @@
               const source = document.createElement("canvas");
               source.width = Math.ceil(viewport.width); source.height = Math.ceil(viewport.height);
               await page.render({ canvasContext: source.getContext("2d"), viewport }).promise;
-              const output = autoBalanceDocument(source, strength);
+              const cropped = cropDocumentMargins(source, documentAutoCrop.checked);
+              const output = autoBalanceDocument(cropped.canvas, strength);
+              const outputPageWidth = pageSize.width * output.width / viewport.width;
+              const outputPageHeight = pageSize.height * output.height / viewport.height;
               if (n === 1) {
                 documentPreview.width = output.width; documentPreview.height = output.height;
                 documentPreview.getContext("2d").drawImage(output, 0, 0);
                 documentPreview.classList.remove("hidden");
-                outputPdf = new JsPDF({ orientation: pageSize.width > pageSize.height ? "landscape" : "portrait", unit: "pt", format: [pageSize.width, pageSize.height], compress: true });
+                outputPdf = new JsPDF({ orientation: outputPageWidth > outputPageHeight ? "landscape" : "portrait", unit: "pt", format: [outputPageWidth, outputPageHeight], compress: true });
               } else {
-                outputPdf.addPage([pageSize.width, pageSize.height], pageSize.width > pageSize.height ? "landscape" : "portrait");
+                outputPdf.addPage([outputPageWidth, outputPageHeight], outputPageWidth > outputPageHeight ? "landscape" : "portrait");
               }
-              outputPdf.addImage(output.toDataURL("image/jpeg", 0.96), "JPEG", 0, 0, pageSize.width, pageSize.height, undefined, "FAST");
+              outputPdf.addImage(output.toDataURL("image/jpeg", 0.96), "JPEG", 0, 0, outputPageWidth, outputPageHeight, undefined, "FAST");
               page.cleanup();
             }
             enhancedDocumentBlob = outputPdf.output("blob");
@@ -1325,7 +1399,7 @@
             await sourcePdf.destroy();
           }
           enhancedDocumentName = `${base}-clear-for-print.pdf`;
-          documentStatus.textContent = `All ${sourcePdf.numPages} pages enhanced. Preview shows page 1; the PDF is image-based.`;
+          documentStatus.textContent = `All ${sourcePdf.numPages} pages enhanced${documentAutoCrop.checked ? " and blank margins auto-cropped where detected" : ""}. Preview shows page 1; the PDF is image-based.`;
         } else {
           const bitmap = await createImageBitmap(file);
           const scale = Math.min(1, 5000 / Math.max(bitmap.width, bitmap.height));
@@ -1334,7 +1408,8 @@
           source.height = Math.max(1, Math.round(bitmap.height * scale));
           source.getContext("2d").drawImage(bitmap, 0, 0, source.width, source.height);
           bitmap.close();
-          const output = autoBalanceDocument(source, strength);
+          const cropped = cropDocumentMargins(source, documentAutoCrop.checked);
+          const output = autoBalanceDocument(cropped.canvas, strength);
           documentPreview.width = output.width; documentPreview.height = output.height;
           documentPreview.getContext("2d").drawImage(output, 0, 0);
           documentPreview.classList.remove("hidden");
@@ -1342,7 +1417,7 @@
           if (!enhancedDocumentBlob || enhancedDocumentBlob.type !== mime) throw new Error(`This browser cannot export ${mime}. Try another supported format.`);
           const extension = mime === "image/jpeg" ? "jpg" : mime.split("/")[1];
           enhancedDocumentName = `${base}-clear-for-print.${extension}`;
-          documentStatus.textContent = `Enhanced image ready in ${extension.toUpperCase()} format.`;
+          documentStatus.textContent = `Enhanced image ready in ${extension.toUpperCase()} format${cropped.cropped ? " with blank margins auto-cropped" : "; no clear blank margins detected"}.`;
         }
         downloadDocumentBtn.classList.remove("hidden");
       } catch (err) {
